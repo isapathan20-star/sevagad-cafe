@@ -12,7 +12,7 @@
 <script>
 const WA="917821984011",ADMIN_PASSWORD="Cafe@1234"; // Change this password before sharing. Front-end password is not secure.
 const defaults=[{id:1,name:"Classic Coffee",desc:"Freshly brewed coffee.",price:0,img:"https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=700&q=80"},{id:2,name:"Cold Coffee",desc:"Chilled and creamy coffee.",price:0,img:"https://images.unsplash.com/photo-1467232004584-a241de8bcf5d?auto=format&fit=crop&w=700&q=80"},{id:3,name:"Cafe Sandwich",desc:"A tasty cafe-style sandwich.",price:0,img:"https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=700&q=80"}];
-let items=JSON.parse(localStorage.getItem("sevagad_items")||"null")||defaults,bag={};
+let items=JSON.parse(localStorage.getItem("sevagad_items")||"[]"),bag={},editingId=null,selectedPhoto="";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rupee=n=>"₹"+Number(n).toLocaleString("en-IN");
 function save(){localStorage.setItem("sevagad_items",JSON.stringify(items))}
@@ -23,8 +23,68 @@ function cartRender(){let ids=Object.keys(bag),sum=0,count=0;document.getElement
 function order(){let ids=Object.keys(bag);if(!ids.length)return alert("Add an item to your cart first.");let n=document.getElementById("name").value.trim(),p=document.getElementById("phone").value.trim(),a=document.getElementById("address").value.trim();if(!n||!p||!a)return alert("Enter your name, mobile number and full address.");if(!/^[0-9+\\s-]{10,15}$/.test(p))return alert("Enter a valid mobile number.");let sum=0,lines=ids.map(id=>{let x=items.find(y=>y.id==id);sum+=x.price*bag[id];return `${x.name} x ${bag[id]} = ${rupee(x.price*bag[id])}`});let msg=`NEW ORDER - SEVAGAD CAFE\\nCustomer: ${n}\\nMobile: ${p}\\nAddress: ${a}\\n\\nItems:\\n${lines.join("\\n")}\\n\\nTotal: ${rupee(sum)}\\nNote: ${document.getElementById("note").value||"None"}`;window.open("https://wa.me/"+WA+"?text="+encodeURIComponent(msg),"_blank")}
 function adminLogin(){modal.classList.add("show");panel.innerHTML=`<h2>Admin Login</h2><label>Password</label><input id="pass" type="password" placeholder="Admin password"><button class="gold" onclick="login()">Login</button> <button class="secondary" onclick="closeAdmin()">Close</button>`}
 function login(){if(document.getElementById("pass").value!==ADMIN_PASSWORD)return alert("Incorrect password.");adminPanel()}
-function adminPanel(){panel.innerHTML=`<h2>Manage Menu</h2><p style="font-size:12px;color:#68736c">Add product details. Changes are saved only in this browser.</p><label>Product name</label><input id="pn" placeholder="Product name"><label>Description</label><input id="pd" placeholder="Short description"><label>Price (₹)</label><input id="pp" type="number" min="0" placeholder="Price"><label>Image URL (optional)</label><input id="pi" placeholder="https://..."><button class="gold" onclick="addProduct()">Add product</button> <button class="secondary" onclick="closeAdmin()">Close</button><hr><h3>Current products</h3>${items.map(x=>`<div class="cartrow">${esc(x.name)} <button class="danger" onclick="removeProduct(${x.id})">Delete</button></div>`).join("")}`}
-function addProduct(){let n=document.getElementById("pn").value.trim(),rawPrice=document.getElementById("pp").value,p=Number(rawPrice);if(!n||rawPrice===""||p<0)return alert("Enter product name and valid price.");items.push({id:Date.now(),name:n,desc:document.getElementById("pd").value.trim(),price:p,img:document.getElementById("pi").value.trim()});save();render();adminPanel()}
+function adminPanel(){
+  editingId=null; selectedPhoto="";
+  panel.innerHTML=`<h2>Manage Menu</h2>
+  <p style="font-size:12px;color:#68736c">Add or edit menu items. Select a photo directly from your phone gallery.</p>
+  <label>Product name</label><input id="pn" placeholder="Product name">
+  <label>Description</label><input id="pd" placeholder="Short description">
+  <label>Price (₹)</label><input id="pp" type="number" min="0" placeholder="Price">
+  <label>Product photo</label><input id="photoFile" type="file" accept="image/*" onchange="photoPicked(event)">
+  <div id="photoPreview" style="margin:8px 0"></div>
+  <button class="gold" onclick="saveProduct()">Add product</button>
+  <button class="secondary" onclick="resetProductForm()">Clear</button>
+  <button class="secondary" onclick="closeAdmin()">Close</button>
+  <hr><h3>Current products</h3>
+  ${items.length?items.map(x=>`<div class="cartrow"><span><b>${esc(x.name)}</b><br><small>${rupee(x.price)}</small></span><span><button class="secondary" onclick="editProduct(${x.id})">Edit</button> <button class="danger" onclick="removeProduct(${x.id})">Delete</button></span></div>`).join(""):'<div class="empty">No menu items added yet.</div>'}`;
+}
+function photoPicked(event){
+  const file=event.target.files&&event.target.files[0]; if(!file)return;
+  if(!file.type.startsWith("image/"))return alert("Please select an image.");
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=1000,scale=Math.min(1,max/Math.max(img.width,img.height));
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      selectedPhoto=canvas.toDataURL("image/jpeg",0.78);
+      document.getElementById("photoPreview").innerHTML=`<img src="${selectedPhoto}" alt="Selected product photo" style="width:100%;max-height:180px;object-fit:contain;border-radius:8px">`;
+    };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+function resetProductForm(){
+  editingId=null;selectedPhoto="";
+  document.getElementById("pn").value="";document.getElementById("pd").value="";
+  document.getElementById("pp").value="";document.getElementById("photoFile").value="";
+  document.getElementById("photoPreview").innerHTML="";
+  panel.querySelector(".gold").textContent="Add product";
+}
+function saveProduct(){
+  const n=document.getElementById("pn").value.trim(),raw=document.getElementById("pp").value,p=Number(raw);
+  if(!n||raw===""||!Number.isFinite(p)||p<0)return alert("Enter product name and a valid price.");
+  const old=editingId===null?null:items.find(x=>x.id===editingId);
+  const item={id:editingId===null?Date.now():editingId,name:n,desc:document.getElementById("pd").value.trim(),price:p,img:selectedPhoto||(old?old.img:"")};
+  if(editingId===null)items.push(item);else items=items.map(x=>x.id===editingId?item:x);
+  try{save();render();adminPanel();}
+  catch(e){alert("Photo could not be saved. Please choose a smaller photo.");}
+}
+function editProduct(id){
+  const x=items.find(y=>y.id===id);if(!x)return;
+  editingId=id;selectedPhoto=x.img||"";
+  panel.innerHTML=`<h2>Edit Menu Item</h2>
+  <label>Product name</label><input id="pn" value="${esc(x.name)}">
+  <label>Description</label><input id="pd" value="${esc(x.desc)}">
+  <label>Price (₹)</label><input id="pp" type="number" min="0" value="${x.price}">
+  <label>Change product photo (optional)</label><input id="photoFile" type="file" accept="image/*" onchange="photoPicked(event)">
+  <div id="photoPreview">${x.img?`<img src="${esc(x.img)}" alt="Product photo" style="width:100%;max-height:180px;object-fit:contain;border-radius:8px">`:""}</div>
+  <button class="gold" onclick="saveProduct()">Save changes</button>
+  <button class="secondary" onclick="adminPanel()">Back</button>
+  <button class="secondary" onclick="closeAdmin()">Close</button>`;
+}
 function removeProduct(id){items=items.filter(x=>x.id!==id);delete bag[id];save();render();adminPanel()}
 function closeAdmin(){modal.classList.remove("show")}
 modal.addEventListener("click",e=>{if(e.target===modal)closeAdmin()});document.getElementById("year").textContent=new Date().getFullYear();render();
