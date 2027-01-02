@@ -137,5 +137,5 @@ function setDetailPhoto(id,index){
 function closeDetail(){document.getElementById("detailModal").classList.remove("show")}
 async function removeProduct(id){if(!confirm("Delete this product?"))return;try{await sbFetch("/rest/v1/products?id=eq."+id,{method:"DELETE"});delete bag[id];await loadCloudProducts();adminPanel()}catch(e){alert("Delete failed: "+e.message)}}
 function closeAdmin(){modal.classList.remove("show")}
-modal.addEventListener("click",e=>{if(e.target===modal)closeAdmin()});document.getElementById("year").textContent=new Date().getFullYear();render();
+modal.addEventListener("click",e=>{if(e.target===modal)closeAdmin()});document.getElementById("year").textContent=new Date().getFullYear();render();loadCloudProducts();
 </script></body></html>
