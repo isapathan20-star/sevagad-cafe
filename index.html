@@ -10,19 +10,24 @@
 <footer>© <span id="year"></span> SEVAGAD Café<br><button class="adminlink" onclick="adminLogin()">Admin</button></footer>
 <div class="modal" id="modal"><div class="panel" id="panel"></div></div><div class="modal" id="detailModal" onclick="if(event.target===this)closeDetail()"><div class="panel" id="detailPanel"></div></div>
 <script>
+const SUPABASE_URL="https://uiztarfywihaozvbftis.supabase.co",SUPABASE_KEY="sb_publishable_0uqfwNkX0OFIvg7gRi2JEw_3W06vxh5";
+let sbToken=null;
+async function sbFetch(path,opts={}){const h={apikey:SUPABASE_KEY,Authorization:"Bearer "+(sbToken||SUPABASE_KEY),...(opts.headers||{})};const r=await fetch(SUPABASE_URL+path,{...opts,headers:h});if(!r.ok)throw new Error(await r.text());if(r.status===204)return null;return r.json()}
+async function loadCloudProducts(){try{const rows=await sbFetch("/rest/v1/products?select=*&order=created_at.asc");items=(rows||[]).map(x=>({id:Number(x.id),name:x.name,desc:x.description||"",price:Number(x.price)||0,images:Array.isArray(x.images)?x.images:[],img:(Array.isArray(x.images)&&x.images[0])||""}));render()}catch(e){console.error(e);alert("Could not load online menu. Please refresh or contact admin.")}}
 const WA="917821984011",ADMIN_PASSWORD="Cafe@1234"; // Change this password before sharing. Front-end password is not secure.
 const defaults=[{id:1,name:"Classic Coffee",desc:"Freshly brewed coffee.",price:0,img:"https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=700&q=80"},{id:2,name:"Cold Coffee",desc:"Chilled and creamy coffee.",price:0,img:"https://images.unsplash.com/photo-1467232004584-a241de8bcf5d?auto=format&fit=crop&w=700&q=80"},{id:3,name:"Cafe Sandwich",desc:"A tasty cafe-style sandwich.",price:0,img:"https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=700&q=80"}];
-let items=JSON.parse(localStorage.getItem("sevagad_items")||"[]"),bag={},editingId=null,selectedPhotos=[];
+let items=[],bag={},editingId=null,selectedPhotos=[];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rupee=n=>"₹"+Number(n).toLocaleString("en-IN");
-function save(){localStorage.setItem("sevagad_items",JSON.stringify(items))}
+function save(){}
 function render(){let q=document.getElementById("search").value.toLowerCase(),list=items.filter(x=>(x.name+x.desc).toLowerCase().includes(q));document.getElementById("products").innerHTML=list.length?list.map(x=>`<article class="item" onclick="openDetail(${x.id})"><img src="${esc((x.images&&x.images[0])||x.img||"")}" alt="${esc(x.name)}" onerror="this.style.display='none'"><div class="body"><h3>${esc(x.name)}</h3><p>${esc(x.desc)}</p><div class="row"><span class="price">${x.price?rupee(x.price):"Price on request"}</span><button class="add" onclick="event.stopPropagation();add(${x.id})">Add to cart</button></div><small style="color:#8a7656">View item details →</small></div></article>`).join(""):'<div class="empty">No menu items found.</div>';cartRender()}
 function add(id){bag[id]=(bag[id]||0)+1;cartRender()}
 function change(id,d){bag[id]=(bag[id]||0)+d;if(bag[id]<=0)delete bag[id];cartRender()}
 function cartRender(){let ids=Object.keys(bag),sum=0,count=0;document.getElementById("cart").innerHTML=ids.length?ids.map(id=>{let x=items.find(y=>y.id==id);if(!x)return "";sum+=x.price*bag[id];count+=bag[id];return `<div class="cartrow"><b>${esc(x.name)}<br><small>${rupee(x.price)} each</small></b><span class="qty"><button onclick="change(${id},-1)">−</button> ${bag[id]} <button onclick="change(${id},1)">+</button></span><b>${rupee(x.price*bag[id])}</b></div>`}).join(""):'<div class="empty">Your cart is empty. Add an item from the menu.</div>';document.getElementById("total").textContent="Total: "+rupee(sum);document.getElementById("count").textContent=count}
 function order(){let ids=Object.keys(bag);if(!ids.length)return alert("Add an item to your cart first.");let n=document.getElementById("name").value.trim(),p=document.getElementById("phone").value.trim(),a=document.getElementById("address").value.trim(),pin=document.getElementById("pincode").value.trim();if(!n||!p||!a||!pin)return alert("Enter your name, mobile number, full address and PIN code.");if(!/^[0-9+\s-]{10,15}$/.test(p))return alert("Enter a valid mobile number.");if(!/^[0-9]{6}$/.test(pin))return alert("Enter a valid 6-digit PIN code.");let sum=0,lines=ids.map(id=>{let x=items.find(y=>y.id==id);sum+=x.price*bag[id];return `${x.name} x ${bag[id]} = ${rupee(x.price*bag[id])}`});let msg=`NEW ORDER - SEVAGAD CAFE\nCustomer: ${n}\nMobile: ${p}\nAddress: ${a}\nPIN code: ${pin}\n\nItems:\n${lines.join("\n")}\n\nTotal: ${rupee(sum)}\nNote: ${document.getElementById("note").value||"None"}`;window.open("https://wa.me/"+WA+"?text="+encodeURIComponent(msg),"_blank")}
-function adminLogin(){modal.classList.add("show");panel.innerHTML=`<h2>Admin Login</h2><label>Password</label><input id="pass" type="password" placeholder="Admin password"><button class="gold" onclick="login()">Login</button> <button class="secondary" onclick="closeAdmin()">Close</button>`}
-function login(){if(document.getElementById("pass").value!==ADMIN_PASSWORD)return alert("Incorrect password.");adminPanel()}
+function adminLogin(){modal.classList.add("show");panel.innerHTML=`<h2>Admin Login</h2><label>Admin email</label><input id="adminEmail" type="email" placeholder="Your admin email"><label>Password</label><input id="pass" type="password" placeholder="Supabase user password"><button class="gold" onclick="login()">Login</button> <button class="secondary" onclick="closeAdmin()">Close</button>`}
+async function login(){try{const email=document.getElementById("adminEmail").value.trim(),password=document.getElementById("pass").value;if(!email||!password)return alert("Enter admin email and password.");const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||"Login failed");sbToken=d.access_token;await loadCloudProducts();adminPanel()}catch(e){alert("Login failed: "+e.message)}}
+async function uploadPhotos(){const urls=[];for(const data of selectedPhotos){const blob=await (await fetch(data)).blob();const path=Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";const r=await fetch(SUPABASE_URL+"/storage/v1/object/cafe-photos/"+path,{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+sbToken,"Content-Type":"image/jpeg","x-upsert":"true"},body:blob});if(!r.ok)throw new Error(await r.text());urls.push(SUPABASE_URL+"/storage/v1/object/public/cafe-photos/"+path)}return urls}
 function adminPanel(){
   editingId=null; selectedPhoto="";
   panel.innerHTML=`<h2>Manage Menu</h2>
@@ -85,16 +90,15 @@ function resetProductForm(){
   document.getElementById("photoPreview").innerHTML="";
   panel.querySelector(".gold").textContent="Add product";
 }
-function saveProduct(){
+async function saveProduct(){
   const n=document.getElementById("pn").value.trim(),raw=document.getElementById("pp").value,p=Number(raw);
   if(!n||raw===""||!Number.isFinite(p)||p<0)return alert("Enter product name and a valid price.");
-  const old=editingId===null?null:items.find(x=>x.id===editingId);
-  const existingPhotos=old?(old.images&&old.images.length?old.images:(old.img?[old.img]:[])):[];
-  const photos=editingId===null?selectedPhotos:existingPhotos.concat(selectedPhotos);
-  const item={id:editingId===null?Date.now():editingId,name:n,desc:document.getElementById("pd").value.trim(),price:p,img:photos[0]||"",images:photos};
-  if(editingId===null)items.push(item);else items=items.map(x=>x.id===editingId?item:x);
-  try{save();render();adminPanel();}
-  catch(e){alert("Photo could not be saved. Please choose a smaller photo.");}
+  const old=editingId===null?null:items.find(x=>x.id===editingId);const existingPhotos=old?(old.images&&old.images.length?old.images:(old.img?[old.img]:[])):[];
+  try{const uploaded=await uploadPhotos();const photos=existingPhotos.concat(uploaded);const id=editingId===null?Date.now():editingId;const payload={id,name:n,description:document.getElementById("pd").value.trim(),price:p,images:photos};
+    if(editingId===null)await sbFetch("/rest/v1/products",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(payload)});
+    else await sbFetch("/rest/v1/products?id=eq."+id,{method:"PATCH",headers:{"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(payload)});
+    await loadCloudProducts();adminPanel();
+  }catch(e){alert("Could not save product to Supabase: "+e.message)}
 }
 function editProduct(id){
   const x=items.find(y=>y.id===id);if(!x)return;
@@ -131,7 +135,7 @@ function setDetailPhoto(id,index){
   document.querySelectorAll("#detailPanel .thumbs img").forEach((el,i)=>el.classList.toggle("active",i===index));
 }
 function closeDetail(){document.getElementById("detailModal").classList.remove("show")}
-function removeProduct(id){items=items.filter(x=>x.id!==id);delete bag[id];save();render();adminPanel()}
+async function removeProduct(id){if(!confirm("Delete this product?"))return;try{await sbFetch("/rest/v1/products?id=eq."+id,{method:"DELETE"});delete bag[id];await loadCloudProducts();adminPanel()}catch(e){alert("Delete failed: "+e.message)}}
 function closeAdmin(){modal.classList.remove("show")}
 modal.addEventListener("click",e=>{if(e.target===modal)closeAdmin()});document.getElementById("year").textContent=new Date().getFullYear();render();
 </script></body></html>
