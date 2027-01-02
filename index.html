@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10251f"><title>SEVAGAD Café</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f2e8;color:#18221d;font-family:Arial,sans-serif}header{background:#10251f;color:white;padding:16px 5%;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2}.brand{font: bold 23px Georgia}.brand small{display:block;color:#d6ad67;font:10px Arial;letter-spacing:3px;margin-top:4px}button{cursor:pointer;border:0;border-radius:8px;padding:11px 15px;font-weight:bold}.gold{background:#d6ad67;color:#18221d}.hero{padding:65px 7%;color:white;background:linear-gradient(90deg,#10251fee,#10251f88),url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1600&q=80') center/cover}.hero h1{font:clamp(38px,7vw,65px) Georgia;margin:12px 0}.hero p{max-width:520px;line-height:1.7}.wrap{max-width:1050px;margin:auto;padding:40px 5%}.head{text-align:center;margin-bottom:25px}.head h2{font:36px Georgia;margin:8px}.head span{color:#a57a36;letter-spacing:2px;font-size:11px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.item,.cart{background:white;border-radius:13px;overflow:hidden;box-shadow:0 5px 20px #0001}.item img{width:100%;height:155px;object-fit:cover}.body{padding:14px}.body h3{font:21px Georgia;margin:0 0 7px}.body p{font-size:13px;color:#68736c;min-height:30px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.price{font-weight:bold;color:#986b28}.add{background:#1e4034;color:white}.cart{padding:18px}.cartrow{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid #eee;padding:11px 0}.qty button{padding:5px 9px;background:#e8ece8}.total{text-align:right;font-size:20px;font-weight:bold;padding:16px 0}.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.full{grid-column:1/-1}.field input,.field textarea{padding:12px;border:1px solid #d8d4ca;border-radius:8px;font:inherit}.field textarea{min-height:75px}.empty{text-align:center;padding:25px;color:#68736c;background:white;border-radius:10px}footer{background:#10251f;color:#eee;text-align:center;padding:25px;font-size:13px}.adminlink{margin-top:12px;background:transparent;color:#d6ad67;border:1px solid #68786f}.modal{display:none;position:fixed;inset:0;background:#0009;z-index:5;align-items:center;justify-content:center;padding:15px}.modal.show{display:flex}.panel{background:white;padding:20px;border-radius:12px;width:min(500px,100%);max-height:90vh;overflow:auto}.panel input{width:100%;padding:10px;margin:5px 0 12px;border:1px solid #ccc;border-radius:7px}.panel label{font-size:13px;font-weight:bold}.danger{background:#a52d2d;color:white}.secondary{background:#e8ece8}.item{cursor:pointer}.thumbs{display:flex;gap:8px;overflow-x:auto;margin-top:10px}.thumbs img{width:64px;height:58px;object-fit:cover;border-radius:7px;cursor:pointer;border:2px solid transparent}.thumbs img.active{border-color:#a57a36}.detail-hero{width:100%;height:min(55vh,380px);object-fit:contain;background:#f4f1eb;border-radius:10px}.detail-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}@media(max-width:600px){.form{grid-template-columns:1fr}.full{grid-column:auto}.hero{padding:50px 6%}}
+
+/* Admin dashboard */
+.dash{width:min(1050px,100%);max-height:92vh;overflow:auto}.dashnav{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.dashnav button{background:#edf0eb;color:#193328}.dashnav button.active{background:#193d30;color:#fff}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}.stat{background:#f5f2e9;border:1px solid #e6dfd0;padding:14px;border-radius:10px}.stat small{display:block;color:#68736c}.stat strong{display:block;font:25px Georgia;margin-top:8px}.dash table{width:100%;border-collapse:collapse;font-size:13px}.dash th,.dash td{text-align:left;padding:10px 7px;border-bottom:1px solid #e9e5dc;vertical-align:top}.dash select{padding:8px;border:1px solid #ccc;border-radius:7px}.dash .scroll{overflow-x:auto}.dash .gold{margin:4px 4px 4px 0}.dash h2{font-family:Georgia}.dash .panel input{width:100%}
 </style></head><body>
 <header><div class="brand">SEVAGAD CAFÉ<small>FRESH FOOD · GOOD MOMENTS</small></div><button class="gold" onclick="document.querySelector('#order').scrollIntoView({behavior:'smooth'})">Cart <span id="count">0</span></button></header>
 <section class="hero"><span style="color:#d6ad67;letter-spacing:3px;font-size:12px">WELCOME TO SEVAGAD CAFÉ</span><h1>A little taste<br>of happiness.</h1><p>Good food, warm moments and flavours worth coming back for. Explore our menu and order directly on WhatsApp.</p><a href="#menu"><button class="gold">EXPLORE MENU</button></a></section>
@@ -24,13 +27,46 @@ function render(){let q=document.getElementById("search").value.toLowerCase(),li
 function add(id){bag[id]=(bag[id]||0)+1;cartRender()}
 function change(id,d){bag[id]=(bag[id]||0)+d;if(bag[id]<=0)delete bag[id];cartRender()}
 function cartRender(){let ids=Object.keys(bag),sum=0,count=0;document.getElementById("cart").innerHTML=ids.length?ids.map(id=>{let x=items.find(y=>y.id==id);if(!x)return "";sum+=x.price*bag[id];count+=bag[id];return `<div class="cartrow"><b>${esc(x.name)}<br><small>${rupee(x.price)} each</small></b><span class="qty"><button onclick="change(${id},-1)">−</button> ${bag[id]} <button onclick="change(${id},1)">+</button></span><b>${rupee(x.price*bag[id])}</b></div>`}).join(""):'<div class="empty">Your cart is empty. Add an item from the menu.</div>';document.getElementById("total").textContent="Total: "+rupee(sum);document.getElementById("count").textContent=count}
-function order(){let ids=Object.keys(bag);if(!ids.length)return alert("Add an item to your cart first.");let n=document.getElementById("name").value.trim(),p=document.getElementById("phone").value.trim(),a=document.getElementById("address").value.trim(),pin=document.getElementById("pincode").value.trim();if(!n||!p||!a||!pin)return alert("Enter your name, mobile number, full address and PIN code.");if(!/^[0-9+\s-]{10,15}$/.test(p))return alert("Enter a valid mobile number.");if(!/^[0-9]{6}$/.test(pin))return alert("Enter a valid 6-digit PIN code.");let sum=0,lines=ids.map(id=>{let x=items.find(y=>y.id==id);sum+=x.price*bag[id];return `${x.name} x ${bag[id]} = ${rupee(x.price*bag[id])}`});let msg=`NEW ORDER - SEVAGAD CAFE\nCustomer: ${n}\nMobile: ${p}\nAddress: ${a}\nPIN code: ${pin}\n\nItems:\n${lines.join("\n")}\n\nTotal: ${rupee(sum)}\nNote: ${document.getElementById("note").value||"None"}`;window.open("https://wa.me/"+WA+"?text="+encodeURIComponent(msg),"_blank")}
+async function order(){
+ const ids=Object.keys(bag);if(!ids.length)return alert("Add an item to your cart first.");
+ const n=document.getElementById("name").value.trim(),p=document.getElementById("phone").value.trim(),a=document.getElementById("address").value.trim(),pin=document.getElementById("pincode").value.trim(),note=document.getElementById("note").value.trim();
+ if(!n||!p||!a||!pin)return alert("Enter your name, mobile number, full address and PIN code.");
+ if(!/^[0-9+\s-]{10,15}$/.test(p))return alert("Enter a valid mobile number.");if(!/^[0-9]{6}$/.test(pin))return alert("Enter a valid 6-digit PIN code.");
+ let sum=0;const orderItems=ids.map(id=>{const x=items.find(y=>y.id==id);sum+=x.price*bag[id];return {product_id:x.id,name:x.name,price:x.price,quantity:bag[id],subtotal:x.price*bag[id]}});
+ const msg=`NEW ORDER - SEVAGAD CAFE\nCustomer: ${n}\nMobile: ${p}\nAddress: ${a}\nPIN code: ${pin}\n\nItems:\n${orderItems.map(x=>`${x.name} x ${x.quantity} = ${rupee(x.subtotal)}`).join("\n")}\n\nTotal: ${rupee(sum)}\nNote: ${note||"None"}`;
+ try{await sbFetch("/rest/v1/orders",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({customer_name:n,phone:p,address:a,pincode:pin,note,items:orderItems,total:sum,status:"New"})});alert("Order saved! WhatsApp will open now. Please press Send to complete your order.");window.location.href="https://wa.me/"+WA+"?text="+encodeURIComponent(msg)}catch(e){alert("Order could not be saved. Please try again or contact the café.\n"+e.message)}
+}
 function adminLogin(){modal.classList.add("show");panel.innerHTML=`<h2>Admin Login</h2><label>Admin email</label><input id="adminEmail" type="email" placeholder="Your admin email"><label>Password</label><input id="pass" type="password" placeholder="Supabase user password"><button class="gold" onclick="login()">Login</button> <button class="secondary" onclick="closeAdmin()">Close</button>`}
-async function login(){try{const email=document.getElementById("adminEmail").value.trim(),password=document.getElementById("pass").value;if(!email||!password)return alert("Enter admin email and password.");const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||"Login failed");sbToken=d.access_token;await loadCloudProducts();adminPanel()}catch(e){alert("Login failed: "+e.message)}}
+async function login(){try{const email=document.getElementById("adminEmail").value.trim(),password=document.getElementById("pass").value;if(!email||!password)return alert("Enter admin email and password.");const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"Login failed");sbToken=d.access_token;await loadCloudProducts();dashboard("overview")}catch(e){alert("Login failed: "+e.message)}}
+
+let cachedOrders=[];
+async function dashboard(tab="overview"){
+ const tabs=["overview","orders","products","customers","sales","settings"];
+ panel.classList.add("dash");modal.classList.add("show");
+ panel.innerHTML=`<div class="row"><div><h2 style="margin:0">SEVAGAD Café · Admin</h2><small style="color:#68736c">Management dashboard</small></div><button class="secondary" onclick="adminLogout()">Logout ✕</button></div><div class="dashnav">${tabs.map(t=>`<button class="${t===tab?"active":""}" onclick="dashboard('${t}')">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div><div id="dashContent"><div class="empty">Loading dashboard…</div></div>`;
+ const host=document.getElementById("dashContent");
+ if(tab==="products"){adminPanel();return}
+ if(tab==="settings"){host.innerHTML=`<h2>Settings</h2><div class="stat"><b>Café</b><p>SEVAGAD Café</p><b>WhatsApp order number</b><p>+${WA}</p><small>To change this number, update the WA value in index.html.</small></div><p style="color:#68736c;font-size:13px">Admin access uses the Supabase Auth email and password configured for this project.</p>`;return}
+ try{cachedOrders=await sbFetch("/rest/v1/orders?select=*&order=created_at.desc")||[]}catch(e){host.innerHTML=`<div class="empty">Orders could not be loaded. Check that the orders table SQL has been run and that your admin account has access.<br><small>${esc(e.message)}</small></div>`;return}
+ const total=cachedOrders.reduce((a,o)=>a+Number(o.total||0),0),today=new Date().toISOString().slice(0,10),todayOrders=cachedOrders.filter(o=>String(o.created_at||"").slice(0,10)===today),pending=cachedOrders.filter(o=>["New","Accepted","Preparing","Ready"].includes(o.status)).length;
+ if(tab==="overview")host.innerHTML=`<h2>Overview</h2><div class="stats"><div class="stat"><small>Total orders</small><strong>${cachedOrders.length}</strong></div><div class="stat"><small>Today's orders</small><strong>${todayOrders.length}</strong></div><div class="stat"><small>Order value</small><strong>${rupee(total)}</strong></div><div class="stat"><small>Pending orders</small><strong>${pending}</strong></div></div><p style="font-size:12px;color:#68736c">Order value is based on submitted orders, not confirmed payments.</p><h3>Recent orders</h3>${ordersMarkup(cachedOrders.slice(0,6))}`;
+ else if(tab==="orders")host.innerHTML=`<h2>Orders (${cachedOrders.length})</h2>${ordersMarkup(cachedOrders)}`;
+ else if(tab==="customers"){
+  const map={};cachedOrders.forEach(o=>{const k=o.phone||"Unknown";if(!map[k])map[k]={name:o.customer_name||"",phone:k,count:0,total:0,address:o.address||""};map[k].count++;map[k].total+=Number(o.total||0)});
+  const rows=Object.values(map);host.innerHTML=`<h2>Customers (${rows.length})</h2><div class="scroll"><table><tr><th>Name</th><th>Mobile</th><th>Orders</th><th>Order value</th><th>Address</th></tr>${rows.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${c.count}</td><td>${rupee(c.total)}</td><td>${esc(c.address)}</td></tr>`).join("")}</table></div>`;
+ }else if(tab==="sales"){
+  const groups={};cachedOrders.forEach(o=>{const day=String(o.created_at||"").slice(0,10)||"Unknown";if(!groups[day])groups[day]={count:0,total:0};groups[day].count++;groups[day].total+=Number(o.total||0)});
+  host.innerHTML=`<h2>Sales & order totals</h2><div class="stats"><div class="stat"><small>All-time order value</small><strong>${rupee(total)}</strong></div><div class="stat"><small>Orders today</small><strong>${todayOrders.length}</strong></div></div><p style="font-size:12px;color:#68736c">These are order totals, not verified collected revenue.</p><div class="scroll"><table><tr><th>Date</th><th>Orders</th><th>Order value</th></tr>${Object.entries(groups).sort((a,b)=>b[0].localeCompare(a[0])).map(([d,v])=>`<tr><td>${esc(d)}</td><td>${v.count}</td><td>${rupee(v.total)}</td></tr>`).join("")}</table></div>`;
+ }
+}
+function ordersMarkup(rows){if(!rows.length)return '<div class="empty">No orders yet.</div>';return `<div class="scroll"><table><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr>${rows.map(o=>`<tr><td><b>${esc(String(o.id||"").slice(0,8))}</b><br><small>${esc(new Date(o.created_at).toLocaleString("en-IN"))}</small></td><td><b>${esc(o.customer_name)}</b><br>${esc(o.phone)}<br><small>${esc(o.address)} · ${esc(o.pincode)}</small></td><td>${(Array.isArray(o.items)?o.items:[]).map(i=>`${esc(i.name)} × ${Number(i.quantity)||1}`).join("<br>")}</td><td>${rupee(o.total)}</td><td><select onchange="updateOrderStatus('${esc(o.id)}',this.value)">${["New","Accepted","Preparing","Ready","Completed","Cancelled"].map(st=>`<option ${o.status===st?"selected":""}>${st}</option>`).join("")}</select></td></tr>`).join("")}</table></div>`}
+async function updateOrderStatus(id,status){try{await sbFetch("/rest/v1/orders?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:{"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({status})});const x=cachedOrders.find(o=>String(o.id)===String(id));if(x)x.status=status;alert("Order status updated.")}catch(e){alert("Status update failed: "+e.message);dashboard("orders")}}
+function adminLogout(){sbToken=null;panel.classList.remove("dash");closeAdmin()}
+
 async function uploadPhotos(){const urls=[];for(const data of selectedPhotos){const blob=await (await fetch(data)).blob();const path=Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";const r=await fetch(SUPABASE_URL+"/storage/v1/object/cafe-photos/"+path,{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+sbToken,"Content-Type":"image/jpeg","x-upsert":"true"},body:blob});if(!r.ok)throw new Error(await r.text());urls.push(SUPABASE_URL+"/storage/v1/object/public/cafe-photos/"+path)}return urls}
 function adminPanel(){
-  editingId=null; selectedPhoto="";
-  panel.innerHTML=`<h2>Manage Menu</h2>
+  editingId=null; selectedPhotos=[];
+  document.getElementById("dashContent").innerHTML=`<h2>Manage Menu</h2>
   <p style="font-size:12px;color:#68736c">Add or edit menu items. Select a photo directly from your phone gallery.</p>
   <label>Product name</label><input id="pn" placeholder="Product name">
   <label>Description</label><input id="pd" placeholder="Short description">
@@ -88,7 +124,7 @@ function resetProductForm(){
   document.getElementById("pn").value="";document.getElementById("pd").value="";
   document.getElementById("pp").value="";document.getElementById("photoFile").value="";
   document.getElementById("photoPreview").innerHTML="";
-  panel.querySelector(".gold").textContent="Add product";
+  document.getElementById("dashContent").querySelector(".gold").textContent="Add product";
 }
 async function saveProduct(){
   const n=document.getElementById("pn").value.trim(),raw=document.getElementById("pp").value,p=Number(raw);
@@ -97,13 +133,13 @@ async function saveProduct(){
   try{const uploaded=await uploadPhotos();const photos=existingPhotos.concat(uploaded);const id=editingId===null?Date.now():editingId;const payload={id,name:n,description:document.getElementById("pd").value.trim(),price:p,images:photos};
     if(editingId===null)await sbFetch("/rest/v1/products",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(payload)});
     else await sbFetch("/rest/v1/products?id=eq."+id,{method:"PATCH",headers:{"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(payload)});
-    await loadCloudProducts();adminPanel();
+    await loadCloudProducts();dashboard("products");
   }catch(e){alert("Could not save product to Supabase: "+e.message)}
 }
 function editProduct(id){
   const x=items.find(y=>y.id===id);if(!x)return;
   editingId=id;selectedPhotos=[];
-  panel.innerHTML=`<h2>Edit Menu Item</h2>
+  document.getElementById("dashContent").innerHTML=`<h2>Edit Menu Item</h2>
   <label>Product name</label><input id="pn" value="${esc(x.name)}">
   <label>Description</label><input id="pd" value="${esc(x.desc)}">
   <label>Price (₹)</label><input id="pp" type="number" min="0" value="${x.price}">
@@ -111,7 +147,7 @@ function editProduct(id){
   <small style="color:#68736c">Current photos: ${(x.images&&x.images.length)||(x.img?1:0)}. New photos will be added to the existing ones.</small>
   <div id="photoPreview" class="thumbs">${(x.images&&x.images.length?x.images:(x.img?[x.img]:[])).map(src=>`<img src="${esc(src)}" alt="Current product photo">`).join("")}</div>
   <button class="gold" onclick="saveProduct()">Save changes</button>
-  <button class="secondary" onclick="adminPanel()">Back</button>
+  <button class="secondary" onclick="dashboard('products')">Back</button>
   <button class="secondary" onclick="closeAdmin()">Close</button>`;
 }
 let detailPhotoIndex=0;
@@ -135,7 +171,7 @@ function setDetailPhoto(id,index){
   document.querySelectorAll("#detailPanel .thumbs img").forEach((el,i)=>el.classList.toggle("active",i===index));
 }
 function closeDetail(){document.getElementById("detailModal").classList.remove("show")}
-async function removeProduct(id){if(!confirm("Delete this product?"))return;try{await sbFetch("/rest/v1/products?id=eq."+id,{method:"DELETE"});delete bag[id];await loadCloudProducts();adminPanel()}catch(e){alert("Delete failed: "+e.message)}}
-function closeAdmin(){modal.classList.remove("show")}
+async function removeProduct(id){if(!confirm("Delete this product?"))return;try{await sbFetch("/rest/v1/products?id=eq."+id,{method:"DELETE"});delete bag[id];await loadCloudProducts();dashboard("products")}catch(e){alert("Delete failed: "+e.message)}}
+function closeAdmin(){modal.classList.remove("show");panel.classList.remove("dash")}
 modal.addEventListener("click",e=>{if(e.target===modal)closeAdmin()});document.getElementById("year").textContent=new Date().getFullYear();render();loadCloudProducts();
 </script></body></html>
